@@ -1,8 +1,10 @@
 {
   "id": "handguide",
   "name": "Hand Guide",
-  "version": "0.1.0",
-  "description": "Track the cockpit hand with edge ticks or a crosshair. Press H to toggle, or rebind it under Controls.",
+  "version": "0.1.3",
+  "author": "Codex - Oretsej",
+  "description": "Track the cockpit hand with a crosshair or edge ticks. Find Toggle hand guide under Controls (H by default, U when Multiplayer uses H).",
+  "icon": "icon.png",
   "gameVersion": "0.419",
   "tools": "1.0.6"
 }
