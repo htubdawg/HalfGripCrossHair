@@ -12,6 +12,7 @@ namespace HalfGripHandGuide
 		private ConfigEntry<GuideMode> mode;
 		private ConfigEntry<string> color;
 		private ConfigEntry<float> opacity;
+		private ModContext context;
 		private ModKey toggle;
 		private Canvas canvas;
 		private bool visible;
@@ -21,12 +22,12 @@ namespace HalfGripHandGuide
 		private Color tint;
 
 		internal void Initialize(ConfigEntry<GuideMode> mode, ConfigEntry<string> color,
-			ConfigEntry<float> opacity, ModKey toggle)
+			ConfigEntry<float> opacity, ModContext context)
 		{
 			this.mode = mode;
 			this.color = color;
 			this.opacity = opacity;
-			this.toggle = toggle;
+			this.context = context;
 			visible = mode.Value != GuideMode.Off;
 
 			// A render-only canvas keeps the guide out of Unity's immediate-mode input path.
@@ -47,6 +48,27 @@ namespace HalfGripHandGuide
 				lines[index] = line;
 			}
 			mode.SettingChanged += OnModeChanged;
+		}
+
+		// HalfGripTools loads all mods synchronously before Unity calls Start. Multiplayer
+		// needs to register H first or its chat falls back to reading raw H forever.
+		private void Start()
+		{
+			foreach (var key in new[] { KeyCode.H, KeyCode.U, KeyCode.B, KeyCode.F7 })
+			{
+				var physical = Controls.Physical(key);
+				if (System.Array.Exists(ModKeys.Rows(), row =>
+					row.key == key || Controls.Physical(row.key) == physical))
+				{
+					continue;
+				}
+				toggle = context.Keys.Add(key, "Toggle hand guide", Controls.Section.Hand);
+				if (toggle != null)
+				{
+					return;
+				}
+			}
+			context.Log.LogWarning("Hand Guide could not find a free toggle key.");
 		}
 
 		private void OnModeChanged(object sender, System.EventArgs args)

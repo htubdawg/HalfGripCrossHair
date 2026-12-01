@@ -20,16 +20,10 @@ namespace HalfGripHandGuide
 			var opacity = ctx.Config.Bind("Display", "Opacity", 0.65f,
 				new ConfigDescription("Guide opacity from 0 (invisible) to 1 (opaque).",
 					new AcceptableValueRange<float>(0f, 1f)));
-			var toggle = ctx.Keys.Add(KeyCode.H, "Toggle hand guide", Controls.Section.Hand);
-			if (toggle == null)
-			{
-				ctx.Log.LogWarning("Hand Guide could not register H. Another mod may already use it.");
-			}
-
 			var root = new GameObject("Half Grip Hand Guide", typeof(RectTransform));
 			Object.DontDestroyOnLoad(root);
 			overlay = root.AddComponent<HandGuideOverlay>();
-			overlay.Initialize(mode, color, opacity, toggle);
+			overlay.Initialize(mode, color, opacity, ctx);
 			ctx.PatchAll();
 		}
 

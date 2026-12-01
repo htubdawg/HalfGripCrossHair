@@ -4,7 +4,7 @@ Hand Guide adds a local screen overlay for the cockpit hand. HalfGripTools compi
 
 ## Source
 
-- `HandGuide/src/Mod.cs` binds the display settings, registers H in the game's Hand controls, and manages the overlay and its Harmony patch.
+- `HandGuide/src/Mod.cs` binds the display settings, and manages the overlay and its Harmony patch.
 - `HandGuide/src/HandGuideOverlay.cs` samples the visible hand pose after `Grabber.LateUpdate`, projects it through the cockpit camera, and draws four lines on a screen-space canvas with pointer hits disabled. Sampling the visible pose follows the hand when it snaps to an object.
 - `HandGuide/mod.json` records compatibility and the current version. `HandGuide/icon.png` is the mod manager and installer icon.
 
@@ -27,6 +27,7 @@ The check uses the game and BepInEx assemblies from the private HalfGripRefs rep
 
 ## Status
 
+- **0.1.3** registers the toggle in the overlay’s Start after all mods load. Multiplayer registers H for chat during Load and reads raw H if registration fails. Chat mutes GameInput until closed. Hand Guide now checks logical and physical bindings before choosing H, U, B, or F7. Test pressing the guide key while moving in a multiplayer race and opening and closing chat separately.
 - **0.1.2** targets Half Grip 0.419 and HalfGripTools 1.0.6. Removes the hand ring and makes Crosshair the default. `Debug.ConfigVersion` moves the old saved `Ticks` value to `Crosshair` once and keeps `Off`.
 - The owner reported that toggling froze the cursor until opening and closing the Esc menu. The game's pause controller relocks the hardware cursor on resume. The guide now uses a render-only canvas in place of its IMGUI draw callback. Its hotkey polls the game binding and flips the guide's visibility.
 - The compile, release ZIP, and BepInEx migration checks passed locally. The migration check covers a fresh config, old display values, and selecting Ticks again after upgrading. The Windows cursor-lock behavior, in-game rendering, and rebinding still need a playtest.

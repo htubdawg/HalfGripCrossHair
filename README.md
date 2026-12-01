@@ -1,6 +1,6 @@
 # Hand Guide for Half Grip
 
-**Version 0.1.2** · for Half Grip Demo 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 or newer
+**Version 0.1.3** · for Half Grip Demo 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 or newer
 
 Hand Guide helps you find the cockpit hand while watching the road. The crosshair follows the hand as it moves, hovers, and grabs, with a gap around the hand. Choose Ticks for four short marks at the edges of the screen.
 
@@ -8,7 +8,7 @@ Hand Guide helps you find the cockpit hand while watching the road. The crosshai
 
 ## Controls
 
-Press **H** to hide or show the guide for the current session. Rebind **Toggle hand guide** under **Settings → Controls → Hand**.
+Press **H** to hide or show the guide. With Multiplayer installed, **H** opens chat and **U** toggles the guide by default. If U is also taken, the guide tries **B** and then **F7**. Rebind **Toggle hand guide** under **Settings → Controls → Hand**.
 
 ## Install
 
@@ -29,7 +29,7 @@ Edit `BepInEx\config\halfgrip.handguide.cfg` after the first launch.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `Display.Mode` | `Crosshair` | Use `Crosshair` or `Ticks`. `Off` starts hidden and **H** brings back the crosshair. |
+| `Display.Mode` | `Crosshair` | Use `Crosshair` or `Ticks`. `Off` starts hidden and the toggle brings back the crosshair. |
 | `Display.Color` | `#BDEBFF` | Guide color in hex RGB. |
 | `Display.Opacity` | `0.65` | Opacity from 0 to 1. |
 
