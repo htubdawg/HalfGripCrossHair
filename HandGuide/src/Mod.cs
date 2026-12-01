@@ -12,8 +12,9 @@ namespace HalfGripHandGuide
 
 		public override void Load(ModContext ctx)
 		{
-			var mode = ctx.Config.Bind("Display", "Mode", GuideMode.Ticks,
-				"Use Ticks, Crosshair, or Off. Off starts hidden and the toggle brings back Ticks.");
+			var mode = ctx.Config.Bind("Display", "Mode", GuideMode.Crosshair,
+				"Use Crosshair, Ticks, or Off. Off starts hidden and the toggle brings back Crosshair.");
+			MigrateMode(ctx.Config, mode);
 			var color = ctx.Config.Bind("Display", "Color", "#BDEBFF",
 				"Guide color in #RRGGBB format.");
 			var opacity = ctx.Config.Bind("Display", "Opacity", 0.65f,
@@ -25,7 +26,7 @@ namespace HalfGripHandGuide
 				ctx.Log.LogWarning("Hand Guide could not register H. Another mod may already use it.");
 			}
 
-			var root = new GameObject("Half Grip Hand Guide");
+			var root = new GameObject("Half Grip Hand Guide", typeof(RectTransform));
 			Object.DontDestroyOnLoad(root);
 			overlay = root.AddComponent<HandGuideOverlay>();
 			overlay.Initialize(mode, color, opacity, toggle);
@@ -36,9 +37,24 @@ namespace HalfGripHandGuide
 		{
 			if (overlay != null)
 			{
-				overlay.enabled = false;
+				overlay.gameObject.SetActive(false);
 				Object.Destroy(overlay.gameObject);
 				overlay = null;
+			}
+		}
+
+		private static void MigrateMode(ConfigFile config, ConfigEntry<GuideMode> mode)
+		{
+			var version = config.Bind("Debug", "ConfigVersion", 0,
+				"Internal version for updating defaults in existing configs.");
+			if (version.Value < 1)
+			{
+				// BepInEx saves the old default as Ticks, even if the player never edited the file.
+				if (mode.Value == GuideMode.Ticks)
+				{
+					mode.Value = GuideMode.Crosshair;
+				}
+				version.Value = 1;
 			}
 		}
 

@@ -1,8 +1,8 @@
 # Hand Guide for Half Grip
 
-**Version 0.1.1** · for Half Grip Demo 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 or newer
+**Version 0.1.2** · for Half Grip Demo 0.419 · needs [HalfGripTools](https://github.com/4l3x4nd3r0/HalfGripTools) 1.0.6 or newer
 
-Hand Guide helps you find the cockpit hand while watching the road. Four short ticks at the edges of the screen follow the hand as it moves, hovers, and grabs. A brief ring marks it when it moves after a pause. Crosshair mode draws lines toward the edges with a gap around the hand.
+Hand Guide helps you find the cockpit hand while watching the road. The crosshair follows the hand as it moves, hovers, and grabs, with a gap around the hand. Choose Ticks for four short marks at the edges of the screen.
 
 ![Hand Guide icon](HandGuide/icon.png)
 
@@ -29,6 +29,8 @@ Edit `BepInEx\config\halfgrip.handguide.cfg` after the first launch.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `Display.Mode` | `Ticks` | Use `Ticks` or `Crosshair`. `Off` starts hidden and **H** brings back the ticks. |
+| `Display.Mode` | `Crosshair` | Use `Crosshair` or `Ticks`. `Off` starts hidden and **H** brings back the crosshair. |
 | `Display.Color` | `#BDEBFF` | Guide color in hex RGB. |
 | `Display.Opacity` | `0.65` | Opacity from 0 to 1. |
+
+On the first launch after upgrading to 0.1.2, an existing `Ticks` setting moves to `Crosshair`. To keep using edge ticks, set `Display.Mode` to `Ticks` after that launch.

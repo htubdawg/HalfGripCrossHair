@@ -5,7 +5,7 @@ Hand Guide adds a local screen overlay for the cockpit hand. HalfGripTools compi
 ## Source
 
 - `HandGuide/src/Mod.cs` binds the display settings, registers H in the game's Hand controls, and manages the overlay and its Harmony patch.
-- `HandGuide/src/HandGuideOverlay.cs` samples the visible hand pose after `Grabber.LateUpdate`, projects it through the cockpit camera, and draws the guide. Sampling the visible pose follows the hand when it snaps to an object.
+- `HandGuide/src/HandGuideOverlay.cs` samples the visible hand pose after `Grabber.LateUpdate`, projects it through the cockpit camera, and draws four lines on a screen-space canvas with pointer hits disabled. Sampling the visible pose follows the hand when it snaps to an object.
 - `HandGuide/mod.json` records compatibility and the current version. `HandGuide/icon.png` is the mod manager and installer icon.
 
 ## Changes and releases
@@ -23,9 +23,10 @@ Build HalfGripTools for the current game references, then run:
 bash tools/check.sh /path/to/HalfGripRefs/game /path/to/HalfGripTools.dll
 ```
 
-The check uses the game and BepInEx assemblies from the private HalfGripRefs repository. The public source repo ships only the mod files. For an in-game check, test both modes, H and a rebound key, hovering and gripping, pausing, and returning to a new race.
+The check uses the game and BepInEx assemblies from the private HalfGripRefs repository. The public source repo ships only the mod files. For an in-game check, test both modes, H and a rebound key, hovering and gripping, pausing, and returning to a new race. Keep moving the hand while toggling the guide in each direction and check that it keeps tracking without opening the pause menu.
 
 ## Status
 
-- **0.1.1** targets Half Grip 0.419 and HalfGripTools 1.0.6. Adds installer metadata, the mod icon, a compile check, and release packaging. The display settings and default H binding carry over from 0.1.0.
-- Compile and package checks passed locally. In-game rendering and rebinding still need a playtest.
+- **0.1.2** targets Half Grip 0.419 and HalfGripTools 1.0.6. Removes the hand ring and makes Crosshair the default. `Debug.ConfigVersion` moves the old saved `Ticks` value to `Crosshair` once and keeps `Off`.
+- The owner reported that toggling froze the cursor until opening and closing the Esc menu. The game's pause controller relocks the hardware cursor on resume. The guide now uses a render-only canvas in place of its IMGUI draw callback. Its hotkey polls the game binding and flips the guide's visibility.
+- The compile, release ZIP, and BepInEx migration checks passed locally. The migration check covers a fresh config, old display values, and selecting Ticks again after upgrading. The Windows cursor-lock behavior, in-game rendering, and rebinding still need a playtest.

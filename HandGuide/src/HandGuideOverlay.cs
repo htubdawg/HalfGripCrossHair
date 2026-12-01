@@ -1,30 +1,24 @@
 using BepInEx.Configuration;
 using HalfGripTools;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HalfGripHandGuide
 {
 	/// <summary>Draws the guide at the rendered hand pose, including when it snaps to a cockpit control.</summary>
 	internal sealed class HandGuideOverlay : MonoBehaviour
 	{
-		private const float StillSeconds = 0.45f;
-		private const float PulseSeconds = 0.45f;
-
+		private readonly RawImage[] lines = new RawImage[4];
 		private ConfigEntry<GuideMode> mode;
 		private ConfigEntry<string> color;
 		private ConfigEntry<float> opacity;
 		private ModKey toggle;
+		private Canvas canvas;
 		private bool visible;
 		private Grabber trackedHand;
 		private int sampleFrame = -2;
-		private Vector2 position;
-		private Vector2 movementOrigin;
-		private Vector2Int screenSize;
-		private float lastMovement;
-		private float pulseUntil;
 		private string colorText;
 		private Color tint;
-		private Texture2D ring;
 
 		internal void Initialize(ConfigEntry<GuideMode> mode, ConfigEntry<string> color,
 			ConfigEntry<float> opacity, ModKey toggle)
@@ -34,52 +28,70 @@ namespace HalfGripHandGuide
 			this.opacity = opacity;
 			this.toggle = toggle;
 			visible = mode.Value != GuideMode.Off;
+
+			// A render-only canvas keeps the guide out of Unity's immediate-mode input path.
+			// There is no GraphicRaycaster and none of the graphics can receive pointer events.
+			canvas = gameObject.AddComponent<Canvas>();
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 40;
+			canvas.pixelPerfect = true;
+			canvas.enabled = false;
+			var topLeft = new Vector2(0f, 1f);
+			for (int index = 0; index < lines.Length; index++)
+			{
+				var line = new GameObject("Guide line", typeof(RectTransform)).AddComponent<RawImage>();
+				line.raycastTarget = false;
+				var rect = line.rectTransform;
+				rect.SetParent(canvas.transform, false);
+				rect.anchorMin = rect.anchorMax = rect.pivot = topLeft;
+				lines[index] = line;
+			}
 			mode.SettingChanged += OnModeChanged;
 		}
 
 		private void OnModeChanged(object sender, System.EventArgs args)
 		{
 			visible = mode.Value != GuideMode.Off;
-			pulseUntil = 0f;
+		}
+
+		private void Update()
+		{
+			// LateUpdate is skipped if the cockpit disappears or the grabber is disabled.
+			if (canvas.enabled && (!trackedHand || !trackedHand.isActiveAndEnabled || GameInput.Muted ||
+				!Application.isFocused || sampleFrame < Time.frameCount - 1))
+			{
+				canvas.enabled = false;
+			}
 		}
 
 		internal void Sample(Grabber hand)
 		{
 			int frame = Time.frameCount;
-			if (sampleFrame == frame || GameInput.Muted || !Application.isFocused ||
-				!TryGetPosition(hand, out var screenPosition))
+			if (sampleFrame == frame || GameInput.Muted || !Application.isFocused)
 			{
 				return;
 			}
-
-			var size = new Vector2Int(Screen.width, Screen.height);
-			float now = Time.unscaledTime;
-			if (trackedHand != hand || sampleFrame != frame - 1 || screenSize != size)
+			if (!TryGetPosition(hand, out var position))
 			{
-				movementOrigin = screenPosition;
-				lastMovement = now;
-				pulseUntil = 0f;
+				if (trackedHand == hand)
+				{
+					canvas.enabled = false;
+				}
+				return;
 			}
+
 			trackedHand = hand;
 			sampleFrame = frame;
-			screenSize = size;
-			position = screenPosition;
-
 			if (toggle != null && toggle.Down)
 			{
 				visible = !visible;
-				pulseUntil = visible ? now + PulseSeconds : 0f;
 			}
 
-			float threshold = 5f * Scale;
-			if ((position - movementOrigin).sqrMagnitude >= threshold * threshold)
+			float alpha = opacity.Value;
+			canvas.enabled = visible && alpha > 0f;
+			if (canvas.enabled)
 			{
-				if (visible && now - lastMovement >= StillSeconds)
-				{
-					pulseUntil = now + PulseSeconds;
-				}
-				movementOrigin = position;
-				lastMovement = now;
+				DrawGuide(position, alpha);
 			}
 		}
 
@@ -112,7 +124,7 @@ namespace HalfGripHandGuide
 				return false;
 			}
 
-			// Unity screen coordinates start at the bottom. IMGUI starts at the top.
+			// The guide measures rectangles down from the top-left canvas anchor.
 			position = new Vector2(point.x, Screen.height - point.y);
 			return true;
 		}
@@ -122,112 +134,50 @@ namespace HalfGripHandGuide
 			return sprite && sprite.enabled && sprite.gameObject.activeInHierarchy ? sprite.transform : null;
 		}
 
-		private float Scale => Mathf.Clamp(screenSize.y / 1080f, 0.5f, 3f);
-
-		private void OnGUI()
+		private void DrawGuide(Vector2 position, float alpha)
 		{
-			if (Event.current.type != EventType.Repaint || !visible || sampleFrame != Time.frameCount ||
-				GameInput.Muted || !trackedHand || !trackedHand.isActiveAndEnabled)
-			{
-				return;
-			}
-
-			float alpha = opacity.Value;
-			if (!(alpha > 0f))
-			{
-				return;
-			}
-			if (tint.a == 0f || colorText != color.Value)
+			if (colorText != color.Value || tint.a == 0f)
 			{
 				colorText = color.Value;
 				tint = ColorUtility.TryParseHtmlString(colorText, out var parsed)
 					? parsed
 					: new Color32(189, 235, 255, 255);
-				tint.a = 1f;
 			}
+			tint.a = alpha;
 
-			Color previous = GUI.color;
-			GUI.color = new Color(tint.r, tint.g, tint.b, alpha);
-			try
-			{
-				DrawGuide();
-				float remaining = pulseUntil - Time.unscaledTime;
-				if (remaining > 0f && position.x >= 0f && position.x <= screenSize.x &&
-					position.y >= 0f && position.y <= screenSize.y)
-				{
-					float progress = 1f - Mathf.Clamp01(remaining / PulseSeconds);
-					float radius = Mathf.Lerp(23f, 34f, progress) * Scale;
-					GUI.color = new Color(tint.r, tint.g, tint.b, alpha * (1f - progress));
-					if (!ring)
-					{
-						ring = MakeRing();
-					}
-					GUI.DrawTexture(new Rect(position.x - radius, position.y - radius,
-						radius * 2f, radius * 2f), ring);
-				}
-			}
-			finally
-			{
-				GUI.color = previous;
-			}
-		}
-
-		private void DrawGuide()
-		{
-			float w = screenSize.x;
-			float h = screenSize.y;
-			float thickness = Mathf.Max(1f, Mathf.Round(3f * Scale));
+			float w = Screen.width;
+			float h = Screen.height;
+			float scale = Mathf.Clamp(h / 1080f, 0.5f, 3f);
+			float thickness = Mathf.Max(1f, Mathf.Round(3f * scale));
 			float half = thickness * 0.5f;
 			float x = Mathf.Clamp(position.x, half, w - half);
 			float y = Mathf.Clamp(position.y, half, h - half);
-			if (mode.Value == GuideMode.Crosshair)
+			if (mode.Value == GuideMode.Ticks)
 			{
-				float gap = 20f * Scale;
-				float right = Mathf.Min(w, x + gap);
-				float bottom = Mathf.Min(h, y + gap);
-				Fill(0f, y - half, Mathf.Max(0f, x - gap), thickness);
-				Fill(right, y - half, w - right, thickness);
-				Fill(x - half, 0f, thickness, Mathf.Max(0f, y - gap));
-				Fill(x - half, bottom, thickness, h - bottom);
+				float tick = 22f * scale;
+				Place(0, x - half, 0f, thickness, tick);
+				Place(1, x - half, h - tick, thickness, tick);
+				Place(2, 0f, y - half, tick, thickness);
+				Place(3, w - tick, y - half, tick, thickness);
 				return;
 			}
 
-			float tick = 22f * Scale;
-			Fill(x - half, 0f, thickness, tick);
-			Fill(x - half, h - tick, thickness, tick);
-			Fill(0f, y - half, tick, thickness);
-			Fill(w - tick, y - half, tick, thickness);
+			float gap = 20f * scale;
+			float right = Mathf.Min(w, x + gap);
+			float bottom = Mathf.Min(h, y + gap);
+			Place(0, x - half, 0f, thickness, Mathf.Max(0f, y - gap));
+			Place(1, x - half, bottom, thickness, h - bottom);
+			Place(2, 0f, y - half, Mathf.Max(0f, x - gap), thickness);
+			Place(3, right, y - half, w - right, thickness);
 		}
 
-		private static void Fill(float x, float y, float width, float height)
+		private void Place(int index, float x, float y, float width, float height)
 		{
-			if (width > 0f && height > 0f)
-			{
-				GUI.DrawTexture(new Rect(x, y, width, height), Texture2D.whiteTexture);
-			}
-		}
-
-		private static Texture2D MakeRing()
-		{
-			const int size = 128;
-			var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-			texture.name = "Hand guide ring";
-			texture.wrapMode = TextureWrapMode.Clamp;
-			var pixels = new Color32[size * size];
-			for (int y = 0; y < size; y++)
-			{
-				for (int x = 0; x < size; x++)
-				{
-					float dx = x + 0.5f - size * 0.5f;
-					float dy = y + 0.5f - size * 0.5f;
-					float distance = Mathf.Sqrt(dx * dx + dy * dy);
-					byte alpha = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(2.5f - Mathf.Abs(distance - 60f)));
-					pixels[y * size + x] = new Color32(255, 255, 255, alpha);
-				}
-			}
-			texture.SetPixels32(pixels);
-			texture.Apply(false, true);
-			return texture;
+			var line = lines[index];
+			line.color = tint;
+			var rect = line.rectTransform;
+			rect.anchoredPosition = new Vector2(x, -y);
+			rect.sizeDelta = new Vector2(width, height);
 		}
 
 		private void OnDestroy()
@@ -235,10 +185,6 @@ namespace HalfGripHandGuide
 			if (mode != null)
 			{
 				mode.SettingChanged -= OnModeChanged;
-			}
-			if (ring)
-			{
-				Destroy(ring);
 			}
 		}
 	}
